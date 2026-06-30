@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Planning de Garde - Ambre</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 15px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            padding: 20px;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 5px;
+            color: #333;
+            font-size: 28px;
+            font-weight: 700;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #888;
+            margin-bottom: 25px;
+            font-size: 14px;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 25px;
+            border-bottom: 3px solid #e0e0e0;
+        }
+
+        .tab-btn {
+            flex: 1;
+            padding: 15px 20px;
+            border: none;
+            background: none;
+            color: #888;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            border-bottom: 3px solid transparent;
+            margin-bottom: -3px;
+        }
+
+        .tab-btn.active {
+            color: #667eea;
+            border-bottom-color: #667eea;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .month {
+            border-radius: 15px;
+            padding: 20px;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+        }
+
+        .month h2 {
+            text-align: center;
+            margin-bottom: 20px;
+            color: #333;
+            font-size: 22px;
+            font-weight: 600;
+        }
+
+        .days-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 8px;
+        }
+
+        .day-header {
+            text-align: center;
+            font-weight: 700;
+            color: #667eea;
+            padding: 10px 4px;
+            border-bottom: 3px solid #667eea;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .day {
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            padding: 10px;
+            min-height: 130px;
+            display: flex;
+            flex-direction: column;
+            background: white;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+
+        .day:active {
+            transform: scale(0.98);
+        }
+
+        .day.other-month {
+            background: #f9f9f9;
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .day-number {
+            font-weight: 700;
+            color: #333;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        .day-number.weekend {
+            color: #e74c3c;
+        }
+
+        .choices {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            flex: 1;
+        }
+
+        .choice-group {
+            display: flex;
+            gap: 4px;
+            align-items: center;
+        }
+
+        .choice {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            font-size: 10px;
+            cursor: pointer;
+            padding: 4px 6px;
+            border-radius: 6px;
+            transition: all 0.2s;
+            border: 1px solid #ddd;
+        }
+
+        .choice input[type="radio"],
+        .choice input[type="checkbox"] {
+            margin-right: 3px;
+            cursor: pointer;
+            width: 12px;
+            height: 12px;
+        }
+
+        .choice label {
+            cursor: pointer;
+            flex: 1;
+            display: flex;
+            align-items: center;
+            gap: 2px;
+            font-size: 10px;
+            margin: 0;
+        }
+
+        .day.papa-selected {
+            background: linear-gradient(135deg, #a8e6cf 0%, #56ab91 100%) !important;
+            border-color: #2d8659 !important;
+            color: white;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
+
+        .day.papa-selected .day-number,
+        .day.papa-selected .choice,
+        .day.papa-selected label {
+            color: white !important;
+        }
+
+        .day.maman-selected {
+            background: linear-gradient(135deg, #f8b4d8 0%, #e84b8a 100%) !important;
+            border-color: #c72170 !important;
+            color: white;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
+
+        .day.maman-selected .day-number,
+        .day.maman-selected .choice,
+        .day.maman-selected label {
+            color: white !important;
+        }
+
+        .comment-text {
+            font-size: 9px;
+            color: #666;
+            margin-top: 4px;
+            padding: 3px 4px;
+            background: rgba(0,0,0,0.05);
+            border-radius: 4px;
+            max-height: 20px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: normal;
+            line-height: 1;
+        }
+
+        .day.papa-selected .comment-text,
+        .day.maman-selected .comment-text {
+            background: rgba(255,255,255,0.3);
+            color: white;
+        }
+
+        .comment-icon {
+            font-size: 11px;
+            color: #888;
+            cursor: pointer;
+            margin-top: 3px;
+            display: none;
+        }
+
+        .day:hover .comment-icon,
+        .day:has(.comment-text:not(:empty)) .comment-icon {
+            display: block;
+        }
+
+        .legend {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 25px;
+            padding-top: 20px;
+            border-top: 3px solid #e0e0e0;
+            flex-wrap: wrap;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .legend-color {
+            width: 40px;
+            height: 40px;
+            border-radius: 8px;
+            border: 2px solid;
+            background: linear-gradient(135deg, var(--color1), var(--color2));
+        }
+
+        .legend-papa {
+            --color1: #a8e6cf;
+            --color2: #56ab91;
+            border-color: #2d8659;
+        }
+
+        .legend-maman {
+            --color1: #f8b4d8;
+            --color2: #e84b8a;
+            border-color: #c72170;
+        }
+
+        .legend-item strong {
+            font-size: 13px;
+            color: #333;
+        }
+
+        .legend-item span {
+            font-size: 12px;
+            color: #666;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.6);
+        }
+
+        .modal.show {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-content {
+            background-color: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+            max-width: 90%;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .modal-content h3 {
+            margin-bottom: 15px;
+            color: #333;
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        .modal-content textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-family: Arial, sans-serif;
+            font-size: 14px;
+            min-height: 100px;
+            resize: vertical;
+            transition: border-color 0.3s;
+        }
+
+        .modal-content textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+            justify-content: flex-end;
+            flex-wrap: wrap;
+        }
+
+        .modal-buttons button {
+            padding: 10px 18px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        .btn-save {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            flex: 1;
+            min-width: 100px;
+        }
+
+        .btn-save:active {
+            transform: scale(0.98);
+        }
+
+        .btn-cancel {
+            background: #e0e0e0;
+            color: #333;
+            flex: 1;
+            min-width: 100px;
+        }
+
+        .btn-delete {
+            background: #e74c3c;
+            color: white;
+        }
+
+        @media print {
+            body {
+                background: white;
+                padding: 0;
+            }
+
+            .container {
+                box-shadow: none;
+                padding: 15px;
+                max-width: 100%;
+            }
+
+            .modal {
+                display: none !important;
+            }
+
+            .tabs {
+                display: none !important;
+            }
+
+            .tab-content {
+                display: block !important;
+            }
+
+            .comment-icon {
+                display: none !important;
+            }
+
+            .comment-text {
+                display: block !important;
+                font-size: 8px;
+            }
+
+            .month {
+                background: white;
+                page-break-inside: avoid;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 15px;
+            }
+
+            h1 {
+                font-size: 24px;
+            }
+
+            .month {
+                padding: 15px;
+            }
+
+            .days-grid {
+                gap: 6px;
+            }
+
+            .day {
+                min-height: 110px;
+                padding: 8px;
+            }
+
+            .day-header {
+                padding: 8px 2px;
+                font-size: 10px;
+            }
+
+            .day-number {
+                font-size: 12px;
+                margin-bottom: 6px;
+            }
+
+            .choice {
+                font-size: 9px;
+                padding: 3px 5px;
+            }
+
+            .comment-text {
+                font-size: 8px;
+                margin-top: 3px;
+            }
+
+            .legend {
+                gap: 10px;
+            }
+
+            .legend-color {
+                width: 35px;
+                height: 35px;
+            }
+        }
+
+        @media (max-width: 500px) {
+            body {
+                padding: 10px;
+            }
+
+            .container {
+                padding: 12px;
+                border-radius: 15px;
+            }
+
+            h1 {
+                font-size: 20px;
+                margin-bottom: 3px;
+            }
+
+            .subtitle {
+                font-size: 12px;
+                margin-bottom: 15px;
+            }
+
+            .month {
+                padding: 12px;
+            }
+
+            .month h2 {
+                font-size: 18px;
+                margin-bottom: 15px;
+            }
+
+            .days-grid {
+                gap: 5px;
+            }
+
+            .day {
+                min-height: 100px;
+                padding: 7px;
+            }
+
+            .day-header {
+                padding: 6px 2px;
+                font-size: 9px;
+            }
+
+            .day-number {
+                font-size: 11px;
+                margin-bottom: 5px;
+            }
+
+            .choice-group {
+                gap: 3px;
+            }
+
+            .choice {
+                font-size: 8px;
+                padding: 3px 4px;
+            }
+
+            .choice input {
+                width: 11px;
+                height: 11px;
+                margin-right: 2px;
+            }
+
+            .comment-text {
+                font-size: 7px;
+                padding: 2px 3px;
+                margin-top: 3px;
+            }
+
+            .legend {
+                gap: 8px;
+                padding-top: 15px;
+                margin-top: 20px;
+            }
+
+            .legend-item {
+                gap: 6px;
+            }
+
+            .legend-color {
+                width: 30px;
+                height: 30px;
+                border-radius: 6px;
+            }
+
+            .legend-item strong {
+                font-size: 12px;
+            }
+
+            .legend-item span {
+                font-size: 10px;
+            }
+
+            .modal-content {
+                padding: 20px;
+            }
+
+            .modal-content h3 {
+                font-size: 16px;
+            }
+
+            .modal-buttons button {
+                font-size: 12px;
+                padding: 10px 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📅 Planning d'Ambre</h1>
+        <div class="subtitle">Juillet & Août 2026</div>
+
+        <div class="tabs">
+            <button class="tab-btn active" onclick="switchTab('juillet-tab')">Juillet</button>
+            <button class="tab-btn" onclick="switchTab('aout-tab')">Août</button>
+        </div>
+
+        <div class="tab-content active" id="juillet-tab">
+            <div class="month">
+                <h2>Juillet 2026</h2>
+                <div class="days-grid" id="juillet"></div>
+            </div>
+        </div>
+
+        <div class="tab-content" id="aout-tab">
+            <div class="month">
+                <h2>Août 2026</h2>
+                <div class="days-grid" id="aout"></div>
+            </div>
+        </div>
+
+        <div class="legend">
+            <div class="legend-item">
+                <div class="legend-color legend-papa"></div>
+                <strong>PAPA</strong>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color legend-maman"></div>
+                <strong>MAMAN</strong>
+            </div>
+            <div class="legend-item">
+                <span>💬 Cliquez pour ajouter une note</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal pour les commentaires -->
+    <div class="modal" id="commentModal">
+        <div class="modal-content">
+            <h3 id="modalTitle"></h3>
+            <textarea id="commentInput" placeholder="Ajoutez votre note..."></textarea>
+            <div class="modal-buttons">
+                <button class="btn-delete" id="deleteCommentBtn">Supprimer</button>
+                <button class="btn-cancel" onclick="closeCommentModal()">Annuler</button>
+                <button class="btn-save" onclick="saveComment()">Enregistrer</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const dayNames = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
+        let currentDayId = null;
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            document.getElementById(tabId).classList.add('active');
+
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            event.target.classList.add('active');
+        }
+
+        function generateCalendar(year, month, containerId) {
+            const container = document.getElementById(containerId);
+            container.innerHTML = '';
+
+            dayNames.forEach(day => {
+                const header = document.createElement('div');
+                header.className = 'day-header';
+                header.textContent = day;
+                container.appendChild(header);
+            });
+
+            const firstDay = new Date(year, month, 1);
+            const lastDay = new Date(year, month + 1, 0);
+
+            const startDate = new Date(firstDay);
+            const day = firstDay.getDay() || 7;
+            startDate.setDate(startDate.getDate() - (day - 1));
+
+            let currentDate = new Date(startDate);
+
+            while (currentDate < firstDay) {
+                const emptyDiv = document.createElement('div');
+                emptyDiv.className = 'day other-month';
+                container.appendChild(emptyDiv);
+                currentDate.setDate(currentDate.getDate() + 1);
+            }
+
+            while (currentDate.getMonth() === month) {
+                const dayDiv = document.createElement('div');
+                dayDiv.className = 'day';
+
+                const dayNumber = document.createElement('div');
+                dayNumber.className = 'day-number';
+                const isWeekend = currentDate.getDay() === 0 || currentDate.getDay() === 6;
+                if (isWeekend) dayNumber.classList.add('weekend');
+                dayNumber.textContent = currentDate.getDate();
+                dayDiv.appendChild(dayNumber);
+
+                const choices = document.createElement('div');
+                choices.className = 'choices';
+
+                const radioId = `day-${currentDate.getFullYear()}-${currentDate.getMonth()}-${currentDate.getDate()}`;
+                dayDiv.dataset.dayId = radioId;
+
+                const parentGroup = document.createElement('div');
+                parentGroup.className = 'choice-group';
+
+                const papaLabel = document.createElement('label');
+                papaLabel.className = 'choice choice-papa';
+                papaLabel.innerHTML = `<input type="radio" name="${radioId}" value="papa"><label>PAPA</label>`;
+                parentGroup.appendChild(papaLabel);
+
+                const mamanLabel = document.createElement('label');
+                mamanLabel.className = 'choice choice-maman';
+                mamanLabel.innerHTML = `<input type="radio" name="${radioId}" value="maman"><label>MAMAN</label>`;
+                parentGroup.appendChild(mamanLabel);
+
+                choices.appendChild(parentGroup);
+
+                const timeGroup = document.createElement('div');
+                timeGroup.className = 'choice-group';
+
+                const matinLabel = document.createElement('label');
+                matinLabel.className = 'choice';
+                matinLabel.innerHTML = `<input type="checkbox" name="${radioId}-matin" value="matin"><label>🌅</label>`;
+                timeGroup.appendChild(matinLabel);
+
+                const soirLabel = document.createElement('label');
+                soirLabel.className = 'choice';
+                soirLabel.innerHTML = `<input type="checkbox" name="${radioId}-soir" value="soir"><label>🌙</label>`;
+                timeGroup.appendChild(soirLabel);
+
+                choices.appendChild(timeGroup);
+
+                dayDiv.appendChild(choices);
+
+                const commentText = document.createElement('div');
+                commentText.className = 'comment-text';
+                commentText.textContent = localStorage.getItem(`comment_${radioId}`) || '';
+                dayDiv.appendChild(commentText);
+
+                const commentIcon = document.createElement('div');
+                commentIcon.className = 'comment-icon';
+                commentIcon.innerHTML = '💬';
+                commentIcon.onclick = () => openCommentModal(radioId, currentDate);
+                dayDiv.appendChild(commentIcon);
+
+                dayDiv.addEventListener('click', (e) => {
+                    if (!e.target.closest('input') && !e.target.closest('.comment-icon')) {
+                        openCommentModal(radioId, currentDate);
+                    }
+                });
+
+                container.appendChild(dayDiv);
+                currentDate.setDate(currentDate.getDate() + 1);
+            }
+
+            while (currentDate.getDay() !== 1 && currentDate.getDay() !== 0) {
+                const emptyDiv = document.createElement('div');
+                emptyDiv.className = 'day other-month';
+                container.appendChild(emptyDiv);
+                currentDate.setDate(currentDate.getDate() + 1);
+            }
+        }
+
+        function openCommentModal(dayId, dateObj) {
+            currentDayId = dayId;
+            const comment = localStorage.getItem(`comment_${dayId}`) || '';
+            const monthNames = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+            const dayNames = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
+            const dayNum = dateObj.getDate();
+            const monthName = monthNames[dateObj.getMonth()];
+            const dayName = dayNames[dateObj.getDay() === 0 ? 6 : dateObj.getDay() - 1];
+
+            document.getElementById('modalTitle').textContent = `${dayName} ${dayNum} ${monthName}`;
+            document.getElementById('commentInput').value = comment;
+            document.getElementById('commentModal').classList.add('show');
+            document.getElementById('commentInput').focus();
+
+            const deleteBtn = document.getElementById('deleteCommentBtn');
+            deleteBtn.style.display = comment ? 'block' : 'none';
+        }
+
+        function closeCommentModal() {
+            document.getElementById('commentModal').classList.remove('show');
+            currentDayId = null;
+        }
+
+        function saveComment() {
+            if (currentDayId) {
+                const comment = document.getElementById('commentInput').value;
+                localStorage.setItem(`comment_${currentDayId}`, comment);
+
+                const dayDiv = document.querySelector(`[data-day-id="${currentDayId}"]`);
+                if (dayDiv) {
+                    const commentText = dayDiv.querySelector('.comment-text');
+                    commentText.textContent = comment;
+                }
+
+                closeCommentModal();
+            }
+        }
+
+        function deleteComment() {
+            if (currentDayId) {
+                localStorage.removeItem(`comment_${currentDayId}`);
+
+                const dayDiv = document.querySelector(`[data-day-id="${currentDayId}"]`);
+                if (dayDiv) {
+                    const commentText = dayDiv.querySelector('.comment-text');
+                    commentText.textContent = '';
+                }
+
+                closeCommentModal();
+            }
+        }
+
+        generateCalendar(2026, 6, 'juillet');
+        generateCalendar(2026, 7, 'aout');
+
+        document.addEventListener('change', (e) => {
+            if (e.target.type === 'radio') {
+                const key = `garde_${e.target.name}`;
+                localStorage.setItem(key, e.target.value);
+
+                const dayDiv = e.target.closest('.day');
+                if (dayDiv) {
+                    dayDiv.classList.remove('papa-selected', 'maman-selected');
+                    if (e.target.value === 'papa') {
+                        dayDiv.classList.add('papa-selected');
+                    } else if (e.target.value === 'maman') {
+                        dayDiv.classList.add('maman-selected');
+                    }
+                }
+            } else if (e.target.type === 'checkbox') {
+                const key = `${e.target.name}`;
+                if (e.target.checked) {
+                    localStorage.setItem(key, 'checked');
+                } else {
+                    localStorage.removeItem(key);
+                }
+            }
+        });
+
+        window.addEventListener('load', () => {
+            for (let i = 0; i < localStorage.length; i++) {
+                const key = localStorage.key(i);
+                if (key.startsWith('garde_')) {
+                    const radioName = key.replace('garde_', '');
+                    const value = localStorage.getItem(key);
+                    const radioButton = document.querySelector(`input[name="${radioName}"][value="${value}"]`);
+                    if (radioButton) {
+                        radioButton.checked = true;
+
+                        const dayDiv = radioButton.closest('.day');
+                        if (dayDiv) {
+                            dayDiv.classList.remove('papa-selected', 'maman-selected');
+                            if (value === 'papa') {
+                                dayDiv.classList.add('papa-selected');
+                            } else if (value === 'maman') {
+                                dayDiv.classList.add('maman-selected');
+                            }
+                        }
+                    }
+                } else if (key.includes('-matin') || key.includes('-soir')) {
+                    const checkbox = document.querySelector(`input[name="${key}"]`);
+                    if (checkbox) {
+                        checkbox.checked = true;
+                    }
+                }
+            }
+        });
+
+        window.addEventListener('click', (e) => {
+            const modal = document.getElementById('commentModal');
+            if (e.target === modal) {
+                closeCommentModal();
+            }
+        });
+
+        document.getElementById('deleteCommentBtn').addEventListener('click', deleteComment);
+    </script>
+</body>
+</html>
